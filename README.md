@@ -19,6 +19,9 @@ since the HTTP and TLS code it uses comes from Go's standard library.
    go get flagdock.com/go/flagdock github.com/open-feature/go-sdk
    ```
 
+   The code is at [github.com/paleka/flagdock-go](https://github.com/paleka/flagdock-go) and the
+   reference on [pkg.go.dev](https://pkg.go.dev/flagdock.com/go/flagdock).
+
 2. Create a **server** SDK key in the Flagdock console (SDK keys page) and put it in your app's
    environment as `FLAGDOCK_KEY`.
 
@@ -26,10 +29,15 @@ since the HTTP and TLS code it uses comes from Go's standard library.
 
    ```go
    import (
-       "github.com/open-feature/go-sdk/openfeature"
+       "context"
+       "log"
+       "os"
+
        "flagdock.com/go/flagdock"
+       "github.com/open-feature/go-sdk/openfeature"
    )
 
+   ctx := context.Background()
    provider, err := flagdock.NewProvider(flagdock.Options{Key: os.Getenv("FLAGDOCK_KEY"), AppName: "checkout-api"})
    if err != nil {
        log.Fatal(err)
@@ -61,7 +69,7 @@ Server keys can read your targeting rules, so keep them on the server.
 | `StartTimeout` | 10s | How long `Init` waits for the first download. |
 | `UsageInterval` | 1m | How often usage counts are sent; negative turns reporting off. |
 | `DisableStream` | `false` | Only poll, without the live stream. |
-| `URL`, `FallbackURLs` | Flagdock edge, then control plane | Where the rules come from. |
+| `URL`, `FallbackURLs` | `https://edge.flagdock.com`, then `https://app.flagdock.com` | Where the rules come from. Leave them out unless you were given another address. |
 | `HTTPClient` | | Your own `*http.Client`, for example with a proxy. Redirects are never followed. |
 
 Number flags can be read with `IntValue` (whole numbers only) or `FloatValue`; JSON flags with
