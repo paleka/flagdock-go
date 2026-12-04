@@ -1,0 +1,86 @@
+{
+  "version": 43,
+  "audiences": {
+    "staff": { "key": "staff", "conditions": [{ "attribute": "email", "op": "ends_with", "values": ["@sitehb.com"], "ignoreCase": true }] },
+    "paid-plans": { "key": "paid-plans", "conditions": [{ "attribute": "plan", "op": "is_one_of", "values": ["pro", "business"] }] },
+    "mobile-4-2": { "key": "mobile-4-2", "conditions": [
+      { "attribute": "platform", "op": "is_one_of", "values": ["ios", "android"] },
+      { "attribute": "appVersion", "op": "version_at_least", "values": ["4.2.0"] }
+    ] }
+  },
+  "flags": {
+    "checkout-stripe-v2": {
+      "key": "checkout-stripe-v2", "kind": "boolean", "enabled": true,
+      "values": { "on": true, "off": false }, "offValue": "off", "defaultValue": "off", "matchValue": "on",
+      "rules": [
+        { "id": "r1", "type": "users", "users": ["u_1042", "u_2210", "u_3307", "u_7781"] },
+        { "id": "r2", "type": "audience", "audiences": ["staff"] },
+        { "id": "r3", "type": "percentage", "percentage": 25 }
+      ]
+    },
+    "community-feed": {
+      "key": "community-feed", "kind": "boolean", "enabled": false,
+      "values": { "on": true, "off": false }, "offValue": "off", "defaultValue": "off", "matchValue": "on",
+      "rules": [{ "id": "r1", "type": "everyone" }]
+    },
+    "pricing-headline": {
+      "key": "pricing-headline", "kind": "string", "enabled": true,
+      "values": { "a": "One sentence", "b": "Your business, online", "c": "A finished website" },
+      "offValue": "a", "defaultValue": "a", "matchValue": "a",
+      "rules": [{ "id": "r1", "type": "everyone", "serve": { "split": [{ "value": "a", "weight": 34 }, { "value": "b", "weight": 33 }, { "value": "c", "weight": 33 }] } }]
+    },
+    "booking-deposit-pct": {
+      "key": "booking-deposit-pct", "kind": "number", "enabled": true,
+      "values": { "low": 20, "high": 30 }, "offValue": "high", "defaultValue": "high", "matchValue": "low",
+      "rules": [{ "id": "r1", "type": "audience", "audiences": ["paid-plans"], "conditions": [{ "attribute": "country", "op": "is_not_one_of", "values": ["DE"] }] }]
+    },
+    "images-avif": {
+      "key": "images-avif", "kind": "json", "enabled": true,
+      "values": { "off": { "format": "webp" }, "on": { "format": "avif", "quality": 60 } },
+      "offValue": "off", "defaultValue": "off", "matchValue": "on",
+      "rules": [
+        { "id": "r1", "type": "audience", "audiences": ["mobile-4-2"] },
+        { "id": "r2", "type": "percentage", "percentage": 10, "bucketBy": "websiteId" }
+      ]
+    },
+    "checkout-express": {
+      "key": "checkout-express", "kind": "boolean", "enabled": true,
+      "values": { "on": true, "off": false }, "offValue": "off", "defaultValue": "off", "matchValue": "on",
+      "prerequisites": [{ "flag": "checkout-stripe-v2", "values": ["on"] }],
+      "rules": [{ "id": "r1", "type": "everyone" }]
+    },
+    "express-banner": {
+      "key": "express-banner", "kind": "string", "enabled": true,
+      "values": { "none": "", "short": "Pay in one tap" }, "offValue": "none", "defaultValue": "none", "matchValue": "short",
+      "prerequisites": [{ "flag": "checkout-express", "values": ["on"] }, { "flag": "pricing-headline", "values": ["b", "c"] }],
+      "rules": [{ "id": "r1", "type": "everyone" }]
+    },
+    "needs-switched-off": {
+      "key": "needs-switched-off", "kind": "boolean", "enabled": true,
+      "values": { "on": true, "off": false }, "offValue": "off", "defaultValue": "off", "matchValue": "on",
+      "prerequisites": [{ "flag": "community-feed", "values": ["off"] }],
+      "rules": [{ "id": "r1", "type": "everyone" }]
+    },
+    "needs-missing": {
+      "key": "needs-missing", "kind": "boolean", "enabled": true,
+      "values": { "on": true, "off": false }, "offValue": "off", "defaultValue": "off", "matchValue": "on",
+      "prerequisites": [{ "flag": "no-such-flag", "values": ["on"] }],
+      "rules": [{ "id": "r1", "type": "everyone" }]
+    },
+    "loop-a": {
+      "key": "loop-a", "kind": "boolean", "enabled": true,
+      "values": { "on": true, "off": false }, "offValue": "off", "defaultValue": "off", "matchValue": "on",
+      "prerequisites": [{ "flag": "loop-b", "values": ["on"] }], "rules": [{ "id": "r1", "type": "everyone" }]
+    },
+    "loop-b": {
+      "key": "loop-b", "kind": "boolean", "enabled": true,
+      "values": { "on": true, "off": false }, "offValue": "off", "defaultValue": "off", "matchValue": "on",
+      "prerequisites": [{ "flag": "loop-a", "values": ["on"] }], "rules": [{ "id": "r1", "type": "everyone" }]
+    },
+    "broken-value": {
+      "key": "broken-value", "kind": "boolean", "enabled": true,
+      "values": { "on": true, "off": false }, "offValue": "off", "defaultValue": "missing", "matchValue": "on",
+      "rules": []
+    }
+  }
+}
