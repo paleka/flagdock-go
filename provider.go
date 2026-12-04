@@ -33,7 +33,7 @@ import (
 )
 
 // Version is this SDK's version, reported to the console under "Connected apps".
-const Version = "0.3.1"
+const Version = "0.3.2"
 
 const (
 	defaultURL         = "https://edge.flagdock.com"
