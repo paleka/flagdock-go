@@ -59,6 +59,16 @@ type Rule struct {
 	BucketBy   *string     `json:"bucketBy"`
 	Salt       *string     `json:"salt"`
 	Serve      *Serve      `json:"serve"`
+	// Slices limit the rule to people whose bucket for each salt is in [From, To): tests that must not share
+	// people (exclusion groups) and a holdout kept out of every test.
+	Slices []RuleSlice `json:"slices"`
+}
+
+// RuleSlice is one slice of people a rule is limited to.
+type RuleSlice struct {
+	Salt string  `json:"salt"`
+	From float64 `json:"from"`
+	To   float64 `json:"to"`
 }
 
 // Serve is what a matching rule hands out: one value, or several by weight.
@@ -136,6 +146,9 @@ type Resolution struct {
 	RuleIndex    *int
 	Bucket       *int
 	Prerequisite string // with PREREQUISITE_FAILED: the prerequisite flag that did not give a listed value
+	// Excluded is true when a rule's slice kept this person out (another test's people, or the holdout) and no
+	// later rule matched. Leave such people out of the test's results.
+	Excluded bool
 }
 
 // --- Hashing -------------------------------------------------------------------------------------------------
@@ -842,6 +855,21 @@ func ruleMatches(rule *Rule, flag *Flag, rs *Ruleset, ctx map[string]any) (bool,
 	return false, nil
 }
 
+// inSlices says whether the person's bucket for every slice of the rule is inside it.
+func inSlices(rule *Rule, ctx map[string]any) bool {
+	value, ok := bucketValue(rule, ctx)
+	for _, s := range rule.Slices {
+		if !ok {
+			return false
+		}
+		b := float64(RolloutBucket(s.Salt, value))
+		if b < s.From || b >= s.To {
+			return false
+		}
+	}
+	return true
+}
+
 func pickFromSplit(split []SplitPart, rule *Rule, flag *Flag, ctx map[string]any) (string, bool) {
 	var usable []SplitPart
 	total := 0.0
@@ -944,9 +972,15 @@ func evaluateAt(rs *Ruleset, flagKey string, ctx map[string]any, fallback any, e
 		}
 	}
 	var lastBucket *int
+	excluded := false
 	for i := range flag.Rules {
 		rule := &flag.Rules[i]
 		matched, bucket := ruleMatches(rule, flag, rs, ctx)
+		// Slices only matter to someone the rule would otherwise take.
+		if matched && len(rule.Slices) > 0 && !inSlices(rule, ctx) {
+			matched = false
+			excluded = true
+		}
 		if bucket != nil {
 			lastBucket = bucket
 		}
@@ -971,7 +1005,11 @@ func evaluateAt(rs *Ruleset, flagKey string, ctx map[string]any, fallback any, e
 		}
 		return serve(valueKey, "TARGETING_MATCH", rule.ID, &index, bucket), false
 	}
-	return serve(flag.DefaultValue, "DEFAULT", nil, nil, lastBucket), false
+	r = serve(flag.DefaultValue, "DEFAULT", nil, nil, lastBucket)
+	if r.Reason == "DEFAULT" && excluded {
+		r.Excluded = true
+	}
+	return r, false
 }
 
 // ParseRuleset reads a ruleset from JSON and prepares it for fast checks.

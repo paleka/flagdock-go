@@ -69,6 +69,9 @@ func (r Resolution) asMap() map[string]any {
 	if r.Prerequisite != "" {
 		out["prerequisite"] = r.Prerequisite
 	}
+	if r.Excluded {
+		out["excluded"] = true
+	}
 	if r.Bucket != nil {
 		out["bucket"] = *r.Bucket
 	}

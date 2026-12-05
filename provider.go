@@ -590,7 +590,7 @@ func (p *Provider) resolve(flag string, fallback any, flatCtx openfeature.Flatte
 	if p.opts.UsageInterval > 0 {
 		p.usage.record(flag, r.ValueKey)
 		// Who got which value, so goals can be compared. Only for people the app identifies.
-		if user, ok := ctx[openfeature.TargetingKey].(string); ok && user != "" && r.ValueKey != "" {
+		if user, ok := ctx[openfeature.TargetingKey].(string); ok && user != "" && r.ValueKey != "" && !r.Excluded {
 			p.activity.expose(flag, r.ValueKey, user)
 		}
 	}
